@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!DOCTYPE TranscendenceExtension
+	[
+	<!ENTITY ACT_unidExtension							"0xD314000A">
+	<!ENTITY ACT_vvTempData								"0xD3140A00">
+	<!ENTITY ACT_vvChunkedRunner						"0xD3140A01">
+
+<!-- External -->
+	<!-- Include (run on all adventures) -->
+	<!ENTITY unidCoreTypesLibrary						"0x00010000">
+
+]>
+
+<TranscendenceExtension
+	name="Arisaya Console Tools"
+	credits="Arisaya"
+	UNID="&ACT_unidExtension;"
+	release="1"
+	version="0.1.0.0"
+	apiVersion="55"
+	extends="&unidCoreTypesLibrary;">
+	
+	<Type UNID="&ACT_vvTempData;"/>
+
+	<Type UNID="&ACT_vvChunkedRunner;">
+		<Events>
+			<onRunChunk>
+				(block 
+					(
+						(tickInterval (ACT_getChunk 'tickInterval))
+						(callable (ACT_getChunk 'callable))
+						(idx (ACT_getChunk 'idx))
+						(args (ACT_getChunk 'args))
+						(ress (ACT_getChunk 'ress))
+						(res (apply callable (@ args idx)))
+					)
+					(lnkAppend ress res)
+					(if (- (count args) (count ress)) (block Nil (ACT_setChunk 'idx (+ idx 1)) (typAddTimerEvent &ACT_vvChunkedRunner; tickInterval 'onRunChunk )))
+				)
+			</onRunChunk>
+		</Events>
+	</Type>
+
+	<!-- Globals -->
+	<Globals>
+		(block Nil
+
+			;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+			;;	Const Globals
+			;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+			(setq ACT_giantInt 0x7FFFFFFF)
+
+			(setq ACT_giantDouble (* (double ACT_giantInt) (double ACT_giantInt)))
+
+			;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+			;;	Internal Util Functions
+			;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+			(setq ACT_setTemp (lambda (key val) (typSetData &ACT_vvTempData; key val)))
+
+			(setq ACT_getTemp (lambda (key) (typGetData &ACT_vvTempData; key)))
+
+			(setq ACT_setChunk (lambda (key val) (typSetData &ACT_vvTempData; key val)))
+
+			(setq ACT_getChunk (lambda (key) (typGetData &ACT_vvTempData; key)))
+
+			;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+			;;	Performance Test Functions
+			;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+			(setq ACT_applyTimedN
+				(lambda (var args nIter)
+					(block
+						(
+							(res (list))
+							(sum 0.0)
+						)
+						(for _ 0 nIter
+							(lnkAppend res (dbgApplyTimed var args))
+						)
+						(ACT_setTemp 'lastRes res)
+						(enum res r (setq sum (+ sum r)))
+						(/ sum nIter)
+					)
+				)
+			)
+
+			;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+			;;	AI Debugging
+			;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+			(setq ACT_dbgAI
+				(lambda () (block ()
+					(dbgSet 'showNavPaths 1)
+					(dbgSet 'showFacingsAngle 1)
+					(dbgSet 'showLineOfFire 1)
+					(dbgSet 'showAIDebug 1)
+				))
+			)
+		)
+	</Globals>
+
+</TranscendenceExtension>
